@@ -1,0 +1,71 @@
+# Add these blocks to your existing Collector configuration.
+# The install instructions describe the backup-first additive edit.
+
+exporters:
+  otlp_http/speech/codex:
+    endpoint: http://host.docker.internal:17860
+    headers:
+      x-speech-ingest-token: "${SPEECH_INGEST_TOKEN}"
+    sending_queue:
+      enabled: true
+      num_consumers: 1
+      queue_size: 10000
+    retry_on_failure:
+      enabled: true
+      initial_interval: 1s
+      max_interval: 10s
+      max_elapsed_time: 0s
+
+  otlp_http/speech/claude:
+    endpoint: http://host.docker.internal:17860
+    headers:
+      x-speech-ingest-token: "${SPEECH_INGEST_TOKEN}"
+    sending_queue:
+      enabled: true
+      num_consumers: 1
+      queue_size: 10000
+    retry_on_failure:
+      enabled: true
+      initial_interval: 1s
+      max_interval: 10s
+      max_elapsed_time: 0s
+
+processors:
+  filter/drop_claude_logs:
+    error_mode: ignore
+    logs:
+      log_record:
+        - resource.attributes["service.name"] == "claude_code"
+        - resource.attributes["service.name"] == "claude"
+        - resource.attributes["service.name"] == "claude-code"
+
+  filter/drop_non_claude_logs:
+    error_mode: ignore
+    logs:
+      log_record:
+        - resource.attributes["service.name"] != "claude_code" and resource.attributes["service.name"] != "claude" and resource.attributes["service.name"] != "claude-code"
+
+  filter/drop_non_claude_traces:
+    error_mode: ignore
+    traces:
+      span:
+        - resource.attributes["service.name"] != "claude_code" and resource.attributes["service.name"] != "claude" and resource.attributes["service.name"] != "claude-code"
+
+  batch/speech:
+    timeout: 1s
+
+service:
+  pipelines:
+    # Add filters to both existing log branches, retaining Splunk and adding isolated speech queues.
+    logs/codex:
+      receivers: [otlp]
+      processors: [filter/drop_claude_logs, transform/normalize, batch]
+      exporters: [splunk_hec/codex, otlp_http/speech/codex]
+    logs/claude:
+      receivers: [otlp]
+      processors: [filter/drop_non_claude_logs, transform/normalize, batch]
+      exporters: [splunk_hec/claude, otlp_http/speech/claude]
+    traces/claude:
+      receivers: [otlp]
+      processors: [filter/drop_non_claude_traces, batch/speech]
+      exporters: [otlp_http/speech/claude]

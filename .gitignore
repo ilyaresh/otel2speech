@@ -1,0 +1,54 @@
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+.envrc
+.direnv/
+collector.env
+credentials*.json
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Python environments, caches, and build output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Runtime output and local backups
+*.log
+*.tmp
+*.bak
+*.bak.*
+*.backup
+*.orig
+*.wav
+*.mp3
+*.ogg
+
+# Recordings and edited social assets
+/video/
+*.mp4
+*.mov
+*.m4v
+*.webm
+*.avi
+
+# Editor and operating-system files
+.DS_Store
+.idea/
+.vscode/
+*~
